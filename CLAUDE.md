@@ -38,8 +38,8 @@ easy to break and the reasons behind them.
 This repo is the **content producer** of a four-repo ecosystem (all under
 `C:\Users\HuGox\WebstormProjects\`):
 
-- **WebEngineTS** — the 3D engine. Consumed as the **v0.2.0 release tarball from its URL**
-  (`https://github.com/HuGoxDP/WebEngineTS/releases/download/v0.2.0/WebEngineTS-0.2.0.tgz`)
+- **WebEngineTS** — the 3D engine. Consumed as the **v0.3.0 release tarball from its URL**
+  (`https://github.com/HuGoxDP/WebEngineTS/releases/download/v0.3.0/WebEngineTS-0.3.0.tgz`)
   purely so scenario TypeScript can compile against `ScenarioBehaviour` and the rest of the
   engine API. The lockfile pins that exact tarball's integrity, so `npm ci` builds against
   the release and nothing else — there is no committed tarball to fall out of date.
@@ -145,8 +145,8 @@ no design: type metadata. Fixture: `TestScenarios/DecoratorScenario`.
 - every `*.scene.json` / `*.prefab.json`, in any directory and any letter case, is a JSON object
   whose `version` the player reads — absent means 1. A **scene** is version 1 only (a link-mode scene
   needs its prefabs preloaded, which the exported scenario template does not do); a **prefab** may be
-  1 or 2 (A10: the platform now ships the v0.2.0 engine, which reads version-2 prefab files through
-  `Resources`/`AssetFiles` with its nested prefabs preloaded).
+  1 or 2 (A10: version-2 prefab files are read since v0.2.0, through
+  `Resources`/`AssetFiles` with nested prefabs preloaded; the platform still runs v0.2.0).
 
 A build that satisfies this repo's own rules satisfies all of that automatically except the last:
 `assets/` is copied verbatim, so a scene or prefab saved in link mode reaches the archive as it is
