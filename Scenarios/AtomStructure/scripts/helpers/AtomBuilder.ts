@@ -5,7 +5,7 @@
 //
 // Built fresh on every change and thrown away, which is the opposite of what
 // Molecules does with its 46 cached structures. The reason is the nucleus:
-// krypton is 84 nucleons, so caching all 36 elements would keep ~2000 objects
+// oganesson is ~294 nucleons, so caching all 118 elements would keep ~2000 objects
 // alive to save a rebuild that costs a millisecond.
 //
 // Nothing here is random. The nucleus packing is a spherical Fibonacci
@@ -42,8 +42,8 @@ export interface BuiltAtom {
     extent: number;
 }
 
-/** 2n² — the capacity of shells K…N. */
-const SHELL_CAPACITY = [2, 8, 18, 32];
+/** Capacity of shells K…Q: 2n² up to N, then the largest the known elements fill (@internal, exported for the test). */
+export const SHELL_CAPACITY = [2, 8, 18, 32, 50, 72, 98];
 
 const NUCLEON_RADIUS = 0.17;
 const ELECTRON_RADIUS = 0.14;
@@ -51,13 +51,15 @@ const SHELL_BASE = 2.4;
 const SHELL_STEP = 1.3;
 const RING_TUBE = 0.02;
 
-/** Shell tilts, in euler degrees. Four coplanar rings would read as one disc. */
-const SHELL_TILT: [number, number, number][] = [
+/** Shell tilts, in euler degrees. Coplanar rings would read as one disc (@internal). */
+export const SHELL_TILT: [number, number, number][] = [
     [0, 0, 0], [62, 0, 14], [-48, 0, -22], [26, 0, 38],
+    [-70, 0, 52], [40, 0, -58], [-30, 0, 76],
 ];
 
 /** Degrees per second per shell — outer electrons visibly lag inner ones. */
-const SHELL_SPEED = [46, 33, 25, 19];
+/** @internal */
+export const SHELL_SPEED = [46, 33, 25, 19, 15, 12, 10];
 
 const POINTS_PER_ELECTRON = 110;
 const MAX_CLOUD_POINTS = 4000;
@@ -254,7 +256,7 @@ export class AtomBuilder {
         return extent;
     }
 
-    /** Torus meshes are per-radius, so cache the four the scenario can ask for. */
+    /** Torus meshes are per-radius, so cache the seven the scenario can ask for. */
     private _ring(radius: number): Mesh {
         let mesh = this._ringMeshes.get(radius);
         if (!mesh) {
@@ -296,7 +298,8 @@ export class AtomBuilder {
             const share = Math.min(Math.round(total * count / electrons), total - written);
 
             // Only the outermost shell of a p-block element gets lobes. The
-            // d electrons are drawn as a plain shell rather than a wrong shape;
+            // d and f electrons (block "f" is not "p") are drawn as a plain
+            // shell rather than a wrong shape;
             // the readout says so.
             const lobed = info.block === "p" && i === occupancy.length - 1;
 
