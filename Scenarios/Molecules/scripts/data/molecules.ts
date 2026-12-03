@@ -71,7 +71,7 @@ function ethane(): Frag {
     const c2 = s.add("C", [0.77, 0, 0]);
     s.bond(c1, c2, 1);
     s.capH(c1, [c2], 1.09, 0);
-    s.capH(c2, [c1], 1.09, 60);   // staggered
+    s.capH(c2, [c1], 1.09, 0);   // staggered — see the dihedral, not a bare 60
     return s.build();
 }
 
@@ -295,7 +295,7 @@ export const MOLECULES: MoleculeDef[] = [
     {
         formula: "F₂", name: "Фтор", categories: ["simple"],
         geometry: "Лінійна", bondAngle: "—", bondType: "Ковалентний неполярний",
-        fact: "Найкоротший зв'язок серед галогенів і водночас найслабший — звідси надзвичайна реакційність.",
+        fact: "Найкоротший зв'язок серед галогенів, а енергія зв'язку менша, ніж у Cl₂ — звідси надзвичайна реакційність.",
         frag: centre(diatomic("F", "F", 1.42, 1)),
     },
     {
