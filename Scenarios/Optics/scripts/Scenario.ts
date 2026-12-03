@@ -14,7 +14,7 @@
 
 import {
     ScenarioBehaviour, GameObject, Color, AmbientLight,
-    Input, KeyCode,
+    Input, KeyCode, Time,
     TextAlignment, VerticalAlignment,
 } from "WebEngineTS";
 
@@ -37,6 +37,9 @@ const REACH = 34;
 /** Past this the image is off the bench; it is described instead of drawn. */
 const DRAW_LIMIT = 34;
 const FAN_COUNT = 15;
+
+/** Object-object distance per second of wall clock. */
+export const NUDGE_PER_SECOND = 7.2;
 
 const AXIS = new Color(0.55, 0.60, 0.70, 1);
 const GRID = new Color(0.16, 0.19, 0.25, 1);
@@ -85,8 +88,9 @@ export default class Optics extends ScenarioBehaviour {
 
         // Nudging d from the keyboard is the only way to cross d = f slowly
         // enough to watch the image sweep out to infinity and come back.
-        if (Input.getKey(KeyCode.ArrowLeft)) this._nudge(-0.12);
-        if (Input.getKey(KeyCode.ArrowRight)) this._nudge(0.12);
+        // Per second, not per frame: the speed must not depend on refresh rate.
+        if (Input.getKey(KeyCode.ArrowLeft)) this._nudge(-NUDGE_PER_SECOND * Time.deltaTime);
+        if (Input.getKey(KeyCode.ArrowRight)) this._nudge(NUDGE_PER_SECOND * Time.deltaTime);
         if (Input.getKeyDown(KeyCode.KeyR)) this._camera.reset();
     }
 

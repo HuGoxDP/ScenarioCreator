@@ -25,7 +25,8 @@ function wrapFrac(f: number): number {
     return f - Math.floor(f + 1e-6);
 }
 
-const ATOM_CAPACITY = 1300;
+/** Five cells of NaCl hold 11^3 = 1331 ions; the capacity must not clip them. */
+const ATOM_CAPACITY = 1331;
 const BOND_CAPACITY = 2600;
 
 /** Bonds stop being drawn past this many cells — see `bondsDrawn`. */
