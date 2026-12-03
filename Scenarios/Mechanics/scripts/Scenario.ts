@@ -186,7 +186,7 @@ export default class InclinedPlane extends ScenarioBehaviour {
     }
 
     private _toggleRun(): void {
-        if (this._primary.moving) {
+        if (this._primary.running) {
             this._primary.pause();
             this._secondary.pause();
         } else {

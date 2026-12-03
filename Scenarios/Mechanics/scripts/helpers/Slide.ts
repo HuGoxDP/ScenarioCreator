@@ -125,6 +125,12 @@ export class Slide {
     get speed(): number { return this._v; }
     get phase(): Phase { return this._phase; }
     get moving(): boolean { return this._phase === "slope" || this._phase === "ground"; }
+    /**
+     * Whether integration is switched on. Distinct from {@link moving}: a slide
+     * paused on the slope is still on the ramp, and asking `moving` there makes
+     * the next Space press try to pause it again instead of resuming.
+     */
+    get running(): boolean { return this._running; }
 
     /** Acceleration right now — zero at rest and while stopped. */
     get acceleration(): number {
