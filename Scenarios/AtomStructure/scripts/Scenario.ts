@@ -18,7 +18,7 @@ import {
     DirectionalLight, AmbientLight, Quaternion,
     Input, KeyCode, EventSystem, Physics, RaycastHit,
     TextAlignment, VerticalAlignment,
-    UIText, Button,
+    UIText, Button, Canvas,
 } from "WebEngineTS";
 
 import { createCameraRig, type ICameraRig } from "./helpers/CameraSetup";
@@ -27,14 +27,15 @@ import {
     UI, type SliderRow,
 } from "./helpers/UIKit";
 import { AtomBuilder, occupancyFor, type BuiltAtom } from "./helpers/AtomBuilder";
-import { cellOffset, CELL_W, CELL_H, TABLE_WIDTH, TABLE_HEIGHT } from "./helpers/TableLayout";
+import {
+    cellPosition, sidePanelTop, CELL_W, CELL_H, ROW_PITCH, TABLE_WIDTH, TABLE_HEIGHT, TABLE_TOP,
+} from "./helpers/TableLayout";
 import { ELEMENTS, CATEGORY, byZ, validateShells, type ElementInfo } from "./data/elements";
 
 /** How far the isotope slider may move from the natural neutron count. */
 const NEUTRON_SPAN = 4;
 const MAX_CHARGE = 3;
 
-const TABLE_TOP = 50;
 const SUPERSCRIPT = ["⁰", "¹", "²", "³"];
 
 /** Noble-gas shells, for the "same configuration as …" note on ions. */
@@ -43,6 +44,9 @@ const NOBLE: { name: string; shells: number[] }[] = [
     { name: "неону", shells: [2, 8] },
     { name: "аргону", shells: [2, 8, 8] },
     { name: "криптону", shells: [2, 8, 18, 8] },
+    { name: "ксенону", shells: [2, 8, 18, 18, 8] },
+    { name: "радону", shells: [2, 8, 18, 32, 18, 8] },
+    { name: "оганесону", shells: [2, 8, 18, 32, 32, 18, 8] },
 ];
 
 export default class AtomStructure extends ScenarioBehaviour {
@@ -53,6 +57,8 @@ export default class AtomStructure extends ScenarioBehaviour {
     private _z = 1;
     private _neutrons = 0;
     private _charge = 0;
+    private _tableShown = true;
+    private _tablePieces: GameObject[] = [];
     private _paused = false;
     private _cloud = false;
 
@@ -125,6 +131,7 @@ export default class AtomStructure extends ScenarioBehaviour {
         }
         if (Input.getKeyDown(KeyCode.KeyP)) this._setPaused(!this._paused);
         if (Input.getKeyDown(KeyCode.KeyO)) this._setCloud(!this._cloud);
+        if (Input.getKeyDown(KeyCode.KeyT)) this._setTable(!this._tableShown);
     }
 
     /** Click a particle to name it. */
@@ -149,7 +156,7 @@ export default class AtomStructure extends ScenarioBehaviour {
         } else if (ref.kind === "neutron") {
             this._setParticleText("Нейтрон — без заряду. Змінює масу, але не хімію.");
         } else {
-            const shell = "KLMN"[ref.shell ?? 0] ?? "?";
+            const shell = "KLMNOPQ"[ref.shell ?? 0] ?? "?";
             this._setParticleText(`Електрон — заряд −1, оболонка ${shell} (${(ref.shell ?? 0) + 1}-ша).`);
         }
     }
@@ -166,81 +173,106 @@ export default class AtomStructure extends ScenarioBehaviour {
         });
 
         // ── periodic table ──
-        makePanel(canvas, {
+        this._tablePieces.push(makePanel(canvas, {
             anchor: "top-center", y: TABLE_TOP - 6,
             width: TABLE_WIDTH + 12, height: TABLE_HEIGHT + 12,
-        });
+        }));
 
         for (const element of ELEMENTS) {
-            const at = cellOffset(element.group, element.period);
+            const at = cellPosition(element.z, element.group, element.period);
             const z = element.z;
-            this._cells.push(makeButton(canvas, {
+            const cell = makeButton(canvas, {
                 anchor: "top-center", x: at.x, y: TABLE_TOP + at.y,
                 width: CELL_W, height: CELL_H,
                 text: element.symbol, fontSize: 12,
                 color: CATEGORY[element.category].color,
                 onClick: () => this._select(z),
-            }));
+            });
+            this._cells.push(cell);
+            this._tablePieces.push(cell.gameObject);
         }
 
+        // Placeholders where the f-block rows belong in periods 6 and 7.
+        for (const [label, period, firstZ] of [["57–71", 6, 57], ["89–103", 7, 89]] as const) {
+            const at = cellPosition(firstZ, 3, period);
+            const ph = makeLabel(canvas, {
+                anchor: "top-center", x: at.x, y: TABLE_TOP + (period - 1) * ROW_PITCH,
+                width: CELL_W, height: CELL_H,
+                text: label, fontSize: 8, color: UI.textDim,
+                align: TextAlignment.Center, valign: VerticalAlignment.Middle,
+            });
+            this._tablePieces.push(ph.gameObject);
+        }
+
+        // The side panels sit beside the table when the view is wide enough,
+        // below it otherwise. Decided once, when the UI is built.
+        const top = sidePanelTop(canvas.getComponent(Canvas)!.width);
+        const dy = top - 172;
+
         // ── element panel (left) ──
-        makePanel(canvas, { anchor: "top-left", x: 16, y: 172, width: 300, height: 300 });
+        makePanel(canvas, { anchor: "top-left", x: 16, y: 172 + dy, width: 300, height: 300 });
 
         this._symbolText = makeLabel(canvas, {
-            anchor: "top-left", x: 30, y: 182, width: 270, height: 44,
+            anchor: "top-left", x: 30, y: 182 + dy, width: 270, height: 44,
             text: "", fontSize: 34, color: UI.accent,
         });
         this._nameText = makeLabel(canvas, {
-            anchor: "top-left", x: 30, y: 226, width: 270, height: 24,
+            anchor: "top-left", x: 30, y: 226 + dy, width: 270, height: 24,
             text: "", fontSize: 18,
         });
         this._setRow = makeReadout(canvas, {
-            anchor: "top-left", x: 30, y: 254, width: 270, height: 90, rows: 5, fontSize: 14,
+            anchor: "top-left", x: 30, y: 254 + dy, width: 270, height: 90, rows: 5, fontSize: 12,
         });
         this._configText = makeLabel(canvas, {
-            anchor: "top-left", x: 30, y: 348, width: 270, height: 36,
+            anchor: "top-left", x: 30, y: 348 + dy, width: 270, height: 36,
             text: "", fontSize: 13, color: UI.accent,
         });
         this._factText = makeLabel(canvas, {
-            anchor: "top-left", x: 30, y: 386, width: 270, height: 66,
+            anchor: "top-left", x: 30, y: 386 + dy, width: 270, height: 66,
             text: "", fontSize: 12, color: UI.textDim,
         });
 
         // ── controls (right) ──
-        makePanel(canvas, { anchor: "top-right", x: 14, y: 172, width: 264, height: 232 });
+        makePanel(canvas, { anchor: "top-right", x: 14, y: 172 + dy, width: 264, height: 262 });
 
         this._neutronRow = makeSlider(canvas, {
-            anchor: "top-right", x: 28, y: 182, width: 236, height: 14,
+            anchor: "top-right", x: 28, y: 182 + dy, width: 236, height: 14,
             label: "Нейтронів у ядрі (N)", min: 0, max: 4, value: 0, wholeNumbers: true,
             onChange: (v) => { this._neutrons = Math.round(v); this._rebuild(); },
         });
 
         this._chargeRow = makeSlider(canvas, {
-            anchor: "top-right", x: 28, y: 232, width: 236, height: 14,
+            anchor: "top-right", x: 28, y: 232 + dy, width: 236, height: 14,
             label: "Заряд йона", min: -MAX_CHARGE, max: MAX_CHARGE, value: 0, wholeNumbers: true,
             format: (v) => (v > 0 ? `+${Math.round(v)}` : String(Math.round(v))),
             onChange: (v) => { this._charge = Math.round(v); this._rebuild(); },
         });
 
         makeToggle(canvas, {
-            anchor: "top-right", x: 28, y: 284, width: 236, height: 22,
+            anchor: "top-right", x: 28, y: 284 + dy, width: 236, height: 22,
             label: "Обертання електронів", value: true,
             onChange: (on) => this._setPaused(!on),
         });
 
         makeToggle(canvas, {
-            anchor: "top-right", x: 28, y: 314, width: 236, height: 22,
+            anchor: "top-right", x: 28, y: 314 + dy, width: 236, height: 22,
             label: "Модель орбіталей (замість кілець)", value: false,
             onChange: (on) => this._setCloud(on),
         });
 
+        makeToggle(canvas, {
+            anchor: "top-right", x: 28, y: 344 + dy, width: 236, height: 22,
+            label: "Таблиця (T)", value: true,
+            onChange: (on) => this._setTable(on),
+        });
+
         makeButton(canvas, {
-            anchor: "top-right", x: 158, y: 348, width: 100, height: 26,
+            anchor: "top-right", x: 158, y: 378 + dy, width: 100, height: 26,
             text: "◀ Попередній", fontSize: 12,
             onClick: () => this._select(this._z === 1 ? ELEMENTS.length : this._z - 1),
         });
         makeButton(canvas, {
-            anchor: "top-right", x: 28, y: 348, width: 100, height: 26,
+            anchor: "top-right", x: 28, y: 378 + dy, width: 100, height: 26,
             text: "Наступний ▶", fontSize: 12,
             onClick: () => this._select(this._z % ELEMENTS.length + 1),
         });
@@ -262,7 +294,7 @@ export default class AtomStructure extends ScenarioBehaviour {
     }
 
     private _hintLine(): string {
-        return "←/→ — елемент   •   "
+        return "←/→ — елемент   •   T — таблиця   •   "
             + `P — ${this._paused ? "продовжити" : "зупинити"} обертання   •   `
             + `O — ${this._cloud ? "кільця Бора" : "орбіталі"}   •   `
             + "клік по частинці — що це   •   миша — обертати та наближати";
@@ -274,6 +306,11 @@ export default class AtomStructure extends ScenarioBehaviour {
         this._paused = paused;
         if (this._atom) for (const orbit of this._atom.orbits) orbit.paused = paused;
         this._hintText.text = this._hintLine();
+    }
+
+    private _setTable(shown: boolean): void {
+        this._tableShown = shown;
+        for (const piece of this._tablePieces) piece.setActive(shown);
     }
 
     private _setCloud(cloud: boolean): void {
@@ -307,7 +344,7 @@ export default class AtomStructure extends ScenarioBehaviour {
         const info = byZ(this._z);
 
         // Destroyed rather than hidden: the nucleus is most of the object count,
-        // and 36 cached atoms would be ~2000 live objects to save a millisecond.
+        // and 118 cached atoms would be ~2000 live objects to save a millisecond.
         if (this._atom) this._atom.root.destroy();
 
         this._atom = this._builder.build(info, this._neutrons, this._charge, this._cloud);
@@ -338,7 +375,7 @@ export default class AtomStructure extends ScenarioBehaviour {
             : `${info.config}   →   ${this._ionNote(occupancy)}`;
 
         this._factText.text = this._cloud
-            ? `${info.fact}\n\nХмара показує, де електрон буває найчастіше. Для d-електронів намальовано просту сферу, а не справжню форму орбіталі.`
+            ? `${info.fact}\n\nХмара показує, де електрон буває найчастіше. Для d- та f-електронів намальовано просту сферу, а не справжню форму орбіталі.`
             : `${info.fact}\n\nМалюнок не в масштабі: справжнє ядро приблизно у 100 000 разів менше за атом.`;
     }
 
