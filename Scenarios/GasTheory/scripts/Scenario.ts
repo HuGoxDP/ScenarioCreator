@@ -289,13 +289,13 @@ export default class KineticTheory extends ScenarioBehaviour {
             const heavy = this._sim.heavyIndex;
             this._setRow(9, `Важка частинка: ${(this._sim.mass[heavy] / this._sim.mass[1]).toFixed(0)}× маси молекули, `
                 + `швидкість ${this._sim.speedOf(heavy).toFixed(1)} м/с`);
-            this._setRow(10, "Шлях набагато довший за зміщення — це і є випадкове блукання.");
+            this._setRow(10, "Шлях набагато довший за зміщення — випадкове блукання.");
         } else if (this._mode === "maxwell") {
-            this._setRow(9, "Стовпчики — виміряний розподіл, помаранчеві риски — формула Максвелла.");
-            this._setRow(10, "Клавіша E: почати з однакових швидкостей і дивитись, як розподіл виникає сам.");
+            this._setRow(9, "Стовпчики — виміряне, помаранчеві риски — формула Максвелла.");
+            this._setRow(10, "E: почати з однакових швидкостей — розподіл виникне сам.");
         } else {
             this._setRow(9, "Виміряний тиск трохи вищий за NkT/V: молекули намальовані");
-            this._setRow(10, "великими, їхній власний об'єм помітний — це поправка Ван-дер-Ваальса.");
+            this._setRow(10, "великими, їхній об'єм помітний — поправка Ван-дер-Ваальса.");
         }
     }
 
@@ -317,9 +317,9 @@ export default class KineticTheory extends ScenarioBehaviour {
         }));
 
         // ── readout (left) ──
-        makePanel(canvas, { anchor: "top-left", x: 16, y: 88, width: 350, height: 240 });
+        makePanel(canvas, { anchor: "top-left", x: 16, y: 88, width: 450, height: 240 });
         this._setRow = makeReadout(canvas, {
-            anchor: "top-left", x: 30, y: 98, width: 326, height: 222,
+            anchor: "top-left", x: 30, y: 98, width: 426, height: 222,
             rows: 11, fontSize: 13, rowHeight: 20,
         });
 
