@@ -18,7 +18,7 @@ import {
     AmbientLight, InstancedMeshRenderer, StandardMaterial, Time,
     Input, KeyCode,
     TextAlignment, VerticalAlignment,
-    Button, UIText,
+    Button, UIText, Toggle,
 } from "WebEngineTS";
 
 import { createFlatCamera, type IFlatCamera } from "./helpers/FlatCamera";
@@ -72,6 +72,8 @@ export default class Circuits extends ScenarioBehaviour {
     // open the scenario with a task already solved.
     private readonly _resistance = [30, 20, 20];
     private _closed = true;
+    /** The on-screen switch, so Space can move it without firing its onChange. */
+    private _switchToggle!: Toggle;
     private _showCarriers = true;
     private _phase = 0;
 
@@ -145,6 +147,7 @@ export default class Circuits extends ScenarioBehaviour {
 
     private _setClosed(closed: boolean): void {
         this._closed = closed;
+        this._switchToggle.setIsOnWithoutNotify(closed);
         this._recompute();
     }
 
@@ -456,7 +459,7 @@ export default class Circuits extends ScenarioBehaviour {
             });
         });
 
-        makeToggle(canvas, {
+        this._switchToggle = makeToggle(canvas, {
             anchor: "top-right", x: 30, y: 276, width: 260, height: 20,
             label: "Вимикач замкнено", value: true,
             onChange: (on) => this._setClosed(on),

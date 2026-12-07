@@ -345,7 +345,9 @@ function walkFiles(dir) {
  * Glob to RegExp, supporting `**`, `*` and `?`.
  *
  * `*` deliberately does not cross a `/`, so `textures/*.jpg` cannot reach into a
- * subdirectory; `**` is the one that does.
+ * subdirectory; `**` is the one that does. A `**` matches whole path segments,
+ * so its `earth.jpg` form also matches a bare `earth.jpg` at the root and never
+ * reaches inside `notearth.jpg`.
  */
 function globToRegExp(glob) {
     let out = "";
@@ -353,9 +355,15 @@ function globToRegExp(glob) {
         const c = glob[i];
         if (c === "*") {
             if (glob[i + 1] === "*") {
-                out += ".*";
                 i += 1;
-                if (glob[i + 1] === "/") i += 1; // `**/` also matches zero directories
+                if (glob[i + 1] === "/") {
+                    // `**/` matches zero or more full segments, so the `/`
+                    // belongs to the group and must not also be emitted.
+                    out += "(?:.*/)?";
+                    i += 1;
+                } else {
+                    out += ".*";
+                }
             } else {
                 out += "[^/]*";
             }

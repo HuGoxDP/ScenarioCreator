@@ -27,6 +27,7 @@ import {
     UI, type SliderRow,
 } from "./helpers/UIKit";
 import { AtomBuilder, occupancyFor, type BuiltAtom } from "./helpers/AtomBuilder";
+import { selectElement } from "./helpers/Selection";
 import {
     cellPosition, sidePanelTop, CELL_W, CELL_H, ROW_PITCH, TABLE_WIDTH, TABLE_HEIGHT, TABLE_TOP,
 } from "./helpers/TableLayout";
@@ -61,6 +62,8 @@ export default class AtomStructure extends ScenarioBehaviour {
     private _tablePieces: GameObject[] = [];
     private _paused = false;
     private _cloud = false;
+    /** True while `_select` moves the isotope slider, whose clamp echoes onChange. */
+    private _syncing = false;
 
     // UI, refreshed on every change.
     private _symbolText!: UIText;
@@ -238,7 +241,11 @@ export default class AtomStructure extends ScenarioBehaviour {
         this._neutronRow = makeSlider(canvas, {
             anchor: "top-right", x: 28, y: 182 + dy, width: 236, height: 14,
             label: "Нейтронів у ядрі (N)", min: 0, max: 4, value: 0, wholeNumbers: true,
-            onChange: (v) => { this._neutrons = Math.round(v); this._rebuild(); },
+            onChange: (v) => {
+                if (this._syncing) return;
+                this._neutrons = Math.round(v);
+                this._rebuild();
+            },
         });
 
         this._chargeRow = makeSlider(canvas, {
@@ -321,20 +328,26 @@ export default class AtomStructure extends ScenarioBehaviour {
 
     /** Element change: the sliders' ranges move with it, so reset both. */
     private _select(z: number): void {
-        this._z = z;
-        const info = byZ(z);
+        const selection = selectElement(z, NEUTRON_SPAN);
+        this._z = selection.z;
+        this._neutrons = selection.neutrons;
+        this._charge = selection.charge;
 
-        this._neutrons = info.neutrons;
-        this._charge = 0;
-
-        this._neutronRow.slider.minValue = Math.max(0, info.neutrons - NEUTRON_SPAN);
-        this._neutronRow.slider.maxValue = info.neutrons + NEUTRON_SPAN;
-        this._neutronRow.set(info.neutrons);
-        this._chargeRow.set(0);
+        // Assigning min/max re-clamps the old handle and fires onChange; the
+        // guard keeps that echo from overwriting the values above.
+        this._syncing = true;
+        try {
+            this._neutronRow.slider.minValue = selection.minValue;
+            this._neutronRow.slider.maxValue = selection.maxValue;
+            this._neutronRow.set(selection.neutrons);
+        } finally {
+            this._syncing = false;
+        }
+        this._chargeRow.set(selection.charge);
 
         this._cells.forEach((cell, i) => {
             const category = CATEGORY[ELEMENTS[i].category].color;
-            cell.normalColor = ELEMENTS[i].z === z ? UI.accent : category;
+            cell.normalColor = ELEMENTS[i].z === selection.z ? UI.accent : category;
         });
 
         this._rebuild();

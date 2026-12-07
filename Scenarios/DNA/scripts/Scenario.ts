@@ -185,6 +185,7 @@ export default class ProteinSynthesis extends ScenarioBehaviour {
         this._mode = mode;
         this._step = 0;
         this._auto = false;
+        this._syncAutoButton();
         this._tabs.forEach((tab, i) => {
             tab.normalColor = (i === 0) === (mode === "transcription") ? UI.buttonHover : UI.buttonNormal;
         });
@@ -200,7 +201,7 @@ export default class ProteinSynthesis extends ScenarioBehaviour {
         this._timer = 0;
         if (this._step >= this._maxStep) {
             this._auto = false;
-            this._autoButton.text = "Авто ▶";
+            this._syncAutoButton();
             return;
         }
         this._setStep(this._step + 1);
@@ -349,11 +350,16 @@ export default class ProteinSynthesis extends ScenarioBehaviour {
         );
     }
 
+    /** One place derives the Auto button's label, so every path agrees. */
+    private _syncAutoButton(): void {
+        this._autoButton.text = this._auto ? "Авто ⏸" : "Авто ▶";
+    }
+
     private _toggleAuto(): void {
         this._auto = !this._auto;
         this._timer = 0;
         if (this._auto && this._step >= this._maxStep) this._setStep(0);
-        this._autoButton.text = this._auto ? "Авто ⏸" : "Авто ▶";
+        this._syncAutoButton();
     }
 
     // ── UI ──────────────────────────────────────────────────────────

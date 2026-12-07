@@ -97,6 +97,9 @@ export class GasSim {
 
     private _count = 300;
     private _boxZ = BOX_EDGE;
+    /** Set to false to switch the thermostat off and see the adiabatic change. */
+    public thermostatEnabled = true;
+
     private _targetFraction = 1;
     private _targetTemperature = 300;
     private _heavy = -1;
@@ -256,7 +259,10 @@ export class GasSim {
             const travel = BOX_EDGE * PISTON_SPEED * dt;
             const move = Math.min(travel, Math.abs(target - this._boxZ)) * Math.sign(target - this._boxZ);
             this._boxZ += move;
-            pistonVelocity = (move / dt) * TIME_COMPRESSION;
+            // `move / dt` is the wall-clock speed of the piston; dividing by
+            // TIME_COMPRESSION puts it in sim units per sim second, which is
+            // what `_advance` integrates against.
+            pistonVelocity = move / (dt * TIME_COMPRESSION);
         }
 
         for (let s = 0; s < SUBSTEPS; s++) {
@@ -265,7 +271,7 @@ export class GasSim {
             this._windowSimTime += simDt;
         }
 
-        this._thermostat(dt);
+        if (this.thermostatEnabled) this._thermostat(dt);
 
         this._windowWallTime += dt;
         if (this._windowWallTime >= PRESSURE_WINDOW) {
